@@ -24,10 +24,16 @@ run_mc() {
 echo "=== Creating buckets ==="
 run_mc "mc mb local/odd-oddities-dev --ignore-existing"
 run_mc "mc mb local/odd-oddities-prod --ignore-existing"
+run_mc "mc mb local/captacao-prod --ignore-existing"
+run_mc "mc mb local/marketing-posts-prod --ignore-existing"
+run_mc "mc mb local/backups --ignore-existing"
 
 echo "=== Creating IAM policies ==="
 run_mc "mc admin policy create local odd-oddities-dev /policies/odd-oddities-dev.json || true"
 run_mc "mc admin policy create local odd-oddities-prod /policies/odd-oddities-prod.json || true"
+run_mc "mc admin policy create local captacao-prod /policies/captacao-prod.json || true"
+run_mc "mc admin policy create local marketing-posts-prod /policies/marketing-posts-prod.json || true"
+run_mc "mc admin policy create local backups /policies/backups.json || true"
 
 echo ""
 echo "=== Buckets ==="
