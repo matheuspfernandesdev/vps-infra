@@ -41,12 +41,15 @@ services:
     environment:
       S3_DOMAIN: ${S3_DOMAIN}
       CONSOLE_DOMAIN: ${CONSOLE_DOMAIN}
+      # Obrigatoria: variavel vazia geraria um vhost invalido e derrubaria o MinIO tambem.
+      PANEL_DOMAIN: ${PANEL_DOMAIN:?PANEL_DOMAIN is required in .env}
     volumes:
       - certbot_www:/var/www/certbot:ro
       - certbot_conf:/etc/letsencrypt:ro
     networks:
       - internal
       - edge
+      - apps
     logging:
       driver: json-file
       options:
@@ -77,3 +80,8 @@ networks:
     name: vps-infra-internal
   edge:
     name: vps-infra-edge
+  # Rede compartilhada com os apps (painel e workers da Binary Ten).
+  # Precisa existir antes do up: docker network create vps-apps
+  apps:
+    name: vps-apps
+    external: true
