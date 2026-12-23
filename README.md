@@ -80,6 +80,7 @@ bash minio/init-buckets.sh
 | [add-new-service.md](./docs/add-new-service.md) | Publicar um novo servico (API/MVC) com HTTPS |
 | [hostinger-dns.md](./docs/hostinger-dns.md) | Registros A na Hostinger |
 | [bucket-management.md](./docs/bucket-management.md) | Novos buckets e access keys |
+| [evolution-api.md](./docs/evolution-api.md) | Evolution API (WhatsApp) em `evolution.binaryten.com.br` |
 
 ---
 

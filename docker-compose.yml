@@ -43,6 +43,8 @@ services:
       CONSOLE_DOMAIN: ${CONSOLE_DOMAIN}
       # Obrigatoria: variavel vazia geraria um vhost invalido e derrubaria o MinIO tambem.
       PANEL_DOMAIN: ${PANEL_DOMAIN:?PANEL_DOMAIN is required in .env}
+      # Evolution API (WhatsApp). Mesmo motivo: vazia geraria um vhost invalido.
+      EVOLUTION_DOMAIN: ${EVOLUTION_DOMAIN:?EVOLUTION_DOMAIN is required in .env}
     volumes:
       - certbot_www:/var/www/certbot:ro
       - certbot_conf:/etc/letsencrypt:ro

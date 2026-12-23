@@ -1,0 +1,115 @@
+# Evolution API (WhatsApp via Baileys) para testes com numero proprio. Guia: docs/evolution-api.md
+# Projeto compose separado do vps-infra: sobe e desce sem tocar no MinIO nem no Nginx.
+# O Nginx do vps-infra publica https://${EVOLUTION_DOMAIN} -> evolution-api:8080 pela rede vps-apps.
+name: evolution-api
+
+services:
+  evolution-api:
+    # Tag fixa. A 2.4.0 exige ativacao de licenca e responde 503 (LICENSE_REQUIRED) ate ativar.
+    image: evoapicloud/evolution-api:v2.3.8
+    container_name: evolution-api
+    restart: unless-stopped
+    depends_on:
+      evolution-postgres:
+        condition: service_healthy
+      evolution-redis:
+        condition: service_healthy
+    # A imagem traz um .env com os valores do .env.example do projeto (inclusive uma apikey publica).
+    # Tudo o que importa e sobrescrito aqui; o resto segue o padrao da imagem.
+    environment:
+      SERVER_TYPE: http
+      SERVER_PORT: "8080"
+      SERVER_URL: https://${EVOLUTION_DOMAIN:?EVOLUTION_DOMAIN is required in .env}
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?EVOLUTION_API_KEY is required in .env}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "true"
+      # Na 2.3.8, um CORS_ORIGIN diferente de * recusa requests sem cabecalho Origin (curl, n8n).
+      # A autenticacao e pelo header apikey (sem cookie), entao * nao abre acesso.
+      CORS_ORIGIN: "*"
+      LANGUAGE: pt-BR
+      TELEMETRY_ENABLED: "false"
+      LOG_LEVEL: ERROR,WARN,INFO,LOG
+      LOG_COLOR: "false"
+      LOG_BAILEYS: error
+      DEL_INSTANCE: "false"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}@evolution-postgres:5432/evolution?schema=evolution_api
+      DATABASE_CONNECTION_CLIENT_NAME: evolution
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://evolution-redis:6379/6
+      CACHE_REDIS_PREFIX_KEY: evolution
+      CACHE_REDIS_SAVE_INSTANCES: "false"
+      CACHE_LOCAL_ENABLED: "false"
+      # Nome que aparece em "Dispositivos conectados" no celular.
+      CONFIG_SESSION_PHONE_CLIENT: Evolution API
+      CONFIG_SESSION_PHONE_NAME: Chrome
+    volumes:
+      - instances:/evolution/instances
+    networks:
+      - internal
+      - apps
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  evolution-postgres:
+    image: postgres:16-alpine
+    container_name: evolution-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: evolution
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  evolution-redis:
+    image: redis:7.4-alpine
+    container_name: evolution-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  instances:
+    name: evolution-api-instances
+  postgres_data:
+    name: evolution-api-postgres
+  redis_data:
+    name: evolution-api-redis
+
+networks:
+  # Postgres e Redis ficam so aqui (sem porta no host, fora da vps-apps).
+  internal:
+    name: evolution-api-internal
+  # Rede compartilhada com o Nginx do vps-infra (docker network create vps-apps).
+  apps:
+    name: vps-apps
+    external: true
