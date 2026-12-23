@@ -66,12 +66,22 @@ A senha do Postgres e so hex porque entra na URI de conexao. Nao troque a senha 
 
 ## 4. Certificado real
 
-So depois que o DNS apontar para a VPS:
+So depois que o DNS apontar para a VPS. O dummy ocupa `live/<dominio>` sem arquivo de renovacao e o
+Certbot recusa emitir ("live directory exists"). Por isso ele sai do caminho antes e volta se a emissao
+falhar (sem certificado o Nginx nao sobe e derruba o MinIO junto).
 
 ```bash
 cd /opt/vps-infra
-bash certbot/scripts/init-cert.sh evolution.binaryten.com.br
-docker compose exec nginx nginx -s reload
+D=evolution.binaryten.com.br
+V="docker run --rm -v vps-infra-certbot-conf:/etc/letsencrypt alpine:3.20 sh -c"
+
+$V "rm -f /etc/letsencrypt/renewal/$D.conf && mv /etc/letsencrypt/live/$D /etc/letsencrypt/dummy-$D"
+if bash certbot/scripts/init-cert.sh $D; then
+  $V "rm -rf /etc/letsencrypt/dummy-$D"
+  docker compose exec nginx nginx -s reload
+else
+  $V "rm -rf /etc/letsencrypt/live/$D /etc/letsencrypt/renewal/$D.conf && mv /etc/letsencrypt/dummy-$D /etc/letsencrypt/live/$D"
+fi
 
 curl -s https://evolution.binaryten.com.br/    # JSON com "version": "2.3.8"
 ```
